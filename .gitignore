@@ -1,0 +1,34 @@
+# Credentials and secrets
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+**/secrets/
+.initiative-tracker-config.json
+
+# Python
+venv/
+__pycache__/
+*.py[cod]
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Streamlit
+.streamlit/secrets.toml
