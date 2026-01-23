@@ -906,35 +906,34 @@ def main():
     
     initiative_key = st.text_input(
         "Enter Initiative JIRA Key",
-        value=st.session_state.init_key,
+        value=st.session_state.get("init_key", ""),
         placeholder="e.g., FDBCORE-19391",
         help="Enter the parent initiative/epic/milestone JIRA key to track",
         key="init_input",
         on_change=on_change
     )
-    
-    track_button = st.button("🔍 Track Initiative", type="primary")
-    
     key_to_use = st.session_state.get("init_key", "") or initiative_key
     
-    if track_button and key_to_use:
+    track_button = st.button("🔍 Track", type="primary")
+    
+    if track_button:
         auth = get_jira_auth()
         if not auth:
             st.error("Please enter your JIRA credentials in the sidebar.")
-            return
-        
-        with st.spinner(f"Fetching data for {key_to_use}..."):
-            parent_issue, issues_data, error = load_initiative_data(key_to_use, auth)
-            
-            if error:
-                st.error(error)
-                return
-            
-            st.session_state["cached_parent"] = parent_issue
-            st.session_state["cached_issues"] = issues_data
-            st.session_state["cached_key"] = key_to_use
+        elif not key_to_use:
+            st.error("Please enter an Initiative Key.")
+        else:
+            with st.spinner(f"Fetching data for {key_to_use}..."):
+                parent_issue, issues_data, error = load_initiative_data(key_to_use, auth)
+                
+                if error:
+                    st.error(error)
+                else:
+                    st.session_state["cached_parent"] = parent_issue
+                    st.session_state["cached_issues"] = issues_data
+                    st.session_state["cached_key"] = key_to_use
     
-    if "cached_parent" in st.session_state and st.session_state.get("cached_key"):
+    if "cached_issues" in st.session_state and st.session_state.get("cached_key"):
         render_results(
             st.session_state["cached_parent"],
             st.session_state["cached_issues"],
