@@ -711,7 +711,7 @@ def render_results(parent_issue, issues_data, initiative_key):
     with col3:
         st.metric("In Progress", in_progress_issues)
     with col4:
-        unassigned_count = len(df[df["Assignee"] == "Unassigned"])
+        unassigned_count = len(df[(df["Assignee"] == "Unassigned") & (df["Status Category"] != "Done")])
         st.metric("Unassigned", unassigned_count, delta_color="inverse" if unassigned_count > 0 else "off")
     
     st.markdown("#### By Priority")
@@ -783,10 +783,10 @@ def render_results(parent_issue, issues_data, initiative_key):
     st.markdown("---")
     st.subheader("⚠️ Unassigned Issues")
     
-    unassigned = df[df["Assignee"] == "Unassigned"]
+    unassigned = df[(df["Assignee"] == "Unassigned") & (df["Status Category"] != "Done")]
     
     if len(unassigned) == 0:
-        st.success("All issues are assigned!")
+        st.success("All active issues are assigned!")
     else:
         st.warning(f"**{len(unassigned)} unassigned issues** need attention")
         for _, row in unassigned.iterrows():
