@@ -715,6 +715,19 @@ def render_results(parent_issue, issues_data, initiative_key):
         st.metric("Unassigned", unassigned_count, delta_color="inverse" if unassigned_count > 0 else "off")
     
     st.markdown("#### By Priority")
+    
+    def priority_color(priority):
+        colors = {
+            "Critical": "🔴",
+            "Highest": "🟠",
+            "High": "🟡",
+            "Medium": "🔵",
+            "Low": "🟢",
+            "Lowest": "⚪",
+            "None": "⚫"
+        }
+        return colors.get(priority, "⚫")
+    
     completion_data = []
     for priority in df["Priority"].unique():
         priority_df = df[df["Priority"] == priority]
@@ -727,7 +740,7 @@ def render_results(parent_issue, issues_data, initiative_key):
         pct_complete = (done_pts / pts * 100) if pts > 0 else 0
         
         completion_data.append({
-            "Priority": priority,
+            "Priority": f"{priority_color(priority)} {priority}",
             "Total": total,
             "Done": done,
             "In Progress": in_progress,
@@ -793,8 +806,60 @@ def render_results(parent_issue, issues_data, initiative_key):
             st.markdown(f"[{row['Key']}]({row['Link']}) - {row['Summary']} | `{row['Priority']}` | {row['Status']}")
     
     with st.expander("📋 All Issues", expanded=False):
-        display_cols = ["Key", "Summary", "Status", "Priority", "Assignee", "Story Points"]
-        st.dataframe(df[display_cols], use_container_width=True, hide_index=True)
+        sort_col1, sort_col2 = st.columns([1, 3])
+        with sort_col1:
+            sort_by = st.selectbox("Sort by", ["Status", "Priority", "Assignee", "Story Points"], key="sort_issues")
+        
+        status_order = {"To Do": 0, "In Progress": 1, "Done": 2}
+        priority_order = {"Critical": 0, "Highest": 1, "High": 2, "Medium": 3, "Low": 4, "Lowest": 5, "None": 6}
+        
+        display_df = df[["Link", "Summary", "Status", "Status Category", "Priority", "Assignee", "Story Points"]].copy()
+        
+        if sort_by == "Status":
+            display_df["_sort"] = display_df["Status Category"].map(status_order)
+            display_df = display_df.sort_values("_sort").drop("_sort", axis=1)
+        elif sort_by == "Priority":
+            display_df["_sort"] = display_df["Priority"].map(priority_order)
+            display_df = display_df.sort_values("_sort").drop("_sort", axis=1)
+        else:
+            display_df = display_df.sort_values(sort_by)
+        
+        def color_status(cat):
+            if cat == "Done":
+                return "🟢"
+            elif cat == "In Progress":
+                return "🟡"
+            return "⚪"
+        
+        def priority_text_color(val):
+            colors = {
+                "Critical": "color: #FF0000; font-weight: bold",
+                "Highest": "color: #FF6600; font-weight: bold",
+                "High": "color: #FFAA00",
+                "Medium": "color: #0066FF",
+                "Low": "color: #00AA00",
+                "Lowest": "color: #888888",
+                "None": "color: #444444"
+            }
+            return colors.get(val, "")
+        
+        display_df["Status"] = display_df.apply(lambda r: f"{color_status(r['Status Category'])} {r['Status']}", axis=1)
+        display_df = display_df.drop("Status Category", axis=1)
+        display_df = display_df.rename(columns={"Link": "Key"})
+        
+        styled_df = display_df.style.applymap(priority_text_color, subset=["Priority"])
+        
+        st.dataframe(
+            styled_df,
+            use_container_width=True,
+            hide_index=True,
+            column_config={
+                "Key": st.column_config.LinkColumn(
+                    "Key",
+                    display_text=f"{JIRA_BASE_URL}/browse/(.+)$"
+                )
+            }
+        )
     
     render_share_section(parent_issue, issues_data, initiative_key)
 
