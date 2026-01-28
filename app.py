@@ -196,7 +196,7 @@ def generate_report_summary(parent_issue, issues_data, initiative_key, format_ty
     done_issues = len(df[df["Status Category"] == "Done"])
     in_progress_issues = len(df[df["Status Category"] == "In Progress"])
     issue_pct = (done_issues / total_issues * 100) if total_issues > 0 else 0
-    unassigned_count = len(df[df["Assignee"] == "Unassigned"])
+    unassigned_count = len(df[(df["Assignee"] == "Unassigned") & (df["Status Category"] != "Done")])
     
     summary_title = f"{initiative_key}: {parent_issue['fields']['summary']}"
     jira_link = f"{JIRA_BASE_URL}/browse/{initiative_key}"
@@ -221,7 +221,7 @@ def generate_report_summary(parent_issue, issues_data, initiative_key, format_ty
     participants.columns = ["Name", "Issues", "Completed"]
     participants = participants.sort_values("Issues", ascending=False)
     
-    unassigned_issues = df[df["Assignee"] == "Unassigned"][["Key", "Summary"]].to_dict("records") if unassigned_count > 0 else []
+    unassigned_issues = df[(df["Assignee"] == "Unassigned") & (df["Status Category"] != "Done")][["Key", "Summary"]].to_dict("records") if unassigned_count > 0 else []
     
     if format_type == "html":
         return _generate_html_report(
